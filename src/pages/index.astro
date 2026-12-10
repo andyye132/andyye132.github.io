@@ -1,4 +1,21 @@
 ---
+/* build-time content for the desk-prop preview cards (click a prop on the desk → the camera leans in, a card floats above it) */
+import fs from 'node:fs';
+import { getCollection, render } from 'astro:content';
+const latest = (await getCollection('blog')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())[0];   // books → the newest post
+const latestSlug = latest.id.replace(/\.mdx?$/, '');
+const { Content: LatestPost } = await render(latest);
+const latestDate = latest.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const rainAudio = fs.existsSync('public/music/rainstorm.mp3');   // drop the recording here and the piano card plays it inline
+const ART = ['shuksan','cycles','sunburnt','midas','haystack','zookeeper','nautilus','monet mimicry','canopy','at the toes of titans',
+  'godspeed','eruption','steambug','seagull','reflections','lagoon','20th anniversary'];   // same order as /creative/art (thumbs in /art/thumbs)
+const GAMES = [
+  { name: 'Space Marines', date: 'august 2025', img: '/card_games/thumbs/space_marines_1.jpg',
+    links: [['cards pdf', '/card_games/space_marines_08-25/space_marines.pdf'], ['rules pdf', '/card_games/space_marines_08-25/space_marines_rules_early.pdf']] },
+  { name: 'Monty', date: 'march 2026', img: '/card_games/thumbs/monty_1.jpg', links: [] },
+  { name: 'Tyranny', date: 'june 2024', img: '/card_games/thumbs/image0.jpg', links: [] },
+  { name: 'Yellow Wallpaper', date: 'april 2023', img: null, links: [['pdf', '/card_games/yellow_wallpaper_04-2023/Yellow_wallpaper.pdf']] },
+];
 ---
 <!doctype html>
 <html lang="en">
@@ -38,11 +55,139 @@
     box-shadow:inset 0 0 110px rgba(8,22,14,.30), inset 0 0 18px rgba(91,255,158,.08)}
   #siteScreen .crtfx::after{content:'';position:absolute;inset:0;border-radius:inherit;
     background:radial-gradient(120% 90% at 30% 6%, rgba(255,255,255,.06), transparent 55%)}
+  /* desk props: a hover note and, on click, a card above the prop. Both are plain paper in the site's own type
+     (#fbfaf6, Georgia, navy links, Courier for dates) so they read like a note on the desk, not a terminal overlay. */
+  #propTip{position:fixed;left:0;top:0;z-index:42;transform:translate(-50%,calc(-100% - 16px));pointer-events:none;opacity:0;transition:opacity .16s ease;
+    width:max-content;max-width:300px;padding:7px 14px 8px;background:#fbfaf6;border:1px solid #d6d1c7;border-radius:3px;
+    box-shadow:0 8px 26px rgba(0,0,0,.4);color:#1d1d1b;font:15px/1.4 Georgia,'Times New Roman',serif;text-align:center}
+  #propTip::after, #propCard .pc-in::after{content:'';position:absolute;left:calc(50% + var(--ax,0px));bottom:-6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);
+    background:#fbfaf6;border-right:1px solid #d6d1c7;border-bottom:1px solid #d6d1c7}   /* little point down at the prop */
+  #propTip.on{opacity:1}
+  #propTip span{white-space:pre-line}
+  #propTip i{display:block;margin-top:2px;font:12px/1.4 'Courier New',Courier,monospace;color:#1c3aa9;letter-spacing:.5px;animation:tipPulse 1.8s ease-in-out infinite}
+  @keyframes tipPulse{50%{opacity:.55}}
+  /* click → the camera leans in and this card floats just above the prop (filled from the <template>s below;
+     left/top = the prop's projected top, scaled down only if the window is too short for it) */
+  #propCard{position:fixed;left:0;top:0;z-index:44;width:420px;transform-origin:50% 100%;transform:translate(-50%,-100%) scale(var(--k,1));
+    opacity:0;pointer-events:none;transition:opacity .2s ease}
+  #propCard.on{opacity:1;pointer-events:auto}
+  #propCard .pc-in{position:relative;padding:14px 18px 13px;background:#fbfaf6;border:1px solid #d6d1c7;border-radius:3px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5);color:#1d1d1b;font:14.5px/1.6 Georgia,'Times New Roman',serif;
+    translate:0 8px;transition:translate .3s cubic-bezier(.2,.8,.2,1)}
+  #propCard.on .pc-in{translate:0 0}
+  #propCard .pc-x{position:absolute;top:6px;right:8px;width:26px;height:26px;border:0;background:none;color:#a19b90;font:22px/1 Georgia,serif;cursor:pointer}
+  #propCard .pc-x:hover{color:#1d1d1b}
+  #propCard h3{font-size:18px;line-height:1.35;padding-right:26px;margin-bottom:10px}
+  #propCard h3 small, #propCard .pc-game small{font:12.5px 'Courier New',Courier,monospace;color:#a19b90;margin-left:.5em;white-space:nowrap}
+  #propCard .pc-txt{margin:-3px 0 11px;color:#3a3934;font-size:14px;line-height:1.55}   /* the quick-context line under each heading */
+  #propCard .pc-links{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:10px;font-size:14px}
+  #propCard .pc-links .pc-mon{margin-left:auto;padding-left:14px}   /* "open on the monitor →": puts that page on the monitor */
+  #propCard .pc-links span, #propCard .pc-game :global(span){color:#ccc8c0;margin:0 .5em}   /* :global: the game links come in via set:html */
+  #propCard :global(a){color:#1c3aa9;text-decoration:none;cursor:pointer}
+  #propCard :global(a:hover){text-decoration:underline}
+  #propCard .pc-frame{position:relative;border:1px solid #ccc8c0;padding:3px;background:#fff}   /* framed, like the photos on the site */
+  #propCard .vid{position:relative;aspect-ratio:16/9;overflow:hidden;background:#111}
+  #propCard .vid.wide{aspect-ratio:1492/480}
+  #propCard .vid video, #propCard .vid img, #propCard .vid :global(iframe){position:absolute;inset:0;width:100%;height:100%;border:0;display:block;object-fit:cover}
+  #propCard .pc-yt{cursor:pointer}
+  #propCard .pc-yt button{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:0;
+    background:rgba(251,250,246,.92);color:#1d1d1b;font-size:17px;padding-left:4px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .15s}
+  #propCard .pc-yt:hover button{transform:scale(1.07)}
+  #propCard .pc-scroll{height:260px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ccc8c0 transparent}
+  #propCard .pc-listen{display:inline-block;margin-bottom:10px;padding:3px 12px 4px;border:1px solid #1c3aa9;border-radius:3px;font-size:14px}
+  #propCard .pc-listen:hover{background:#1c3aa9;color:#fff;text-decoration:none}
+  #propCard .pc-score img{display:block;width:100%}
+  #propCard .pc-player{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  #propCard .pc-player button{width:30px;height:30px;flex:none;border-radius:50%;border:1px solid #1c3aa9;background:none;color:#1c3aa9;font-size:11px;cursor:pointer}
+  #propCard .pc-player button:hover{background:#1c3aa9;color:#fff}
+  #propCard .pc-bar{flex:1;height:4px;background:#e6e1d7;cursor:pointer;overflow:hidden}
+  #propCard .pc-bar i{display:block;height:100%;width:0;background:#1c3aa9}
+  #propCard .pc-time{font:12px 'Courier New',Courier,monospace;color:#a19b90;min-width:80px;text-align:right}
+  #propCard .pc-post{border-top:1px solid #e6e1d7;border-bottom:1px solid #e6e1d7;padding:12px 2px 4px;font-size:14px;line-height:1.7}
+  #propCard .pc-post .pc-hero{display:block;width:100%;height:105px;object-fit:cover;margin:0 0 12px;border:1px solid #ccc8c0;padding:3px;background:#fff}
+  #propCard .pc-post h4{font-size:17px;line-height:1.3}
+  #propCard .pc-post .pc-date{font:12px 'Courier New',Courier,monospace;color:#a19b90;margin-bottom:10px}
+  #propCard .pc-post :global(img){max-width:100%;height:auto}
+  #propCard .pc-post :global(h2){font-size:15.5px;margin:14px 0 6px}
+  #propCard .pc-post :global(p){margin:0 0 .9em}
+  #propCard .pc-post :global(ul), #propCard .pc-post :global(ol){margin:0 0 .9em;padding-left:1.4em}
+  #propCard .pc-post :global(blockquote){border-left:3px solid #ccc8c0;padding-left:.9em;color:#6b665d;font-style:italic;margin:0 0 .9em}
+  #propCard .pc-art{height:270px;display:flex;align-items:center;justify-content:center}
+  #propCard .pc-art img{max-width:100%;max-height:100%;display:block;cursor:pointer}
+  #propCard .pc-art button{position:absolute;top:50%;translate:0 -50%;width:30px;height:30px;border-radius:50%;border:1px solid #ccc8c0;
+    background:rgba(251,250,246,.9);color:#1d1d1b;font:18px/1 Georgia,serif;padding-bottom:3px;cursor:pointer}
+  #propCard .pc-art button:hover{background:#fff;border-color:#1d1d1b}
+  #propCard .pc-art .prev{left:8px} #propCard .pc-art .next{right:8px}
+  #propCard .pc-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px;font-size:14px}
+  #propCard .pc-row .pc-links{margin-top:0}
+  #propCard .pc-games{display:flex;flex-direction:column;gap:9px}
+  #propCard .pc-game{display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.45}
+  #propCard .pc-game .th{width:52px;height:60px;flex:none;border:1px solid #ccc8c0;padding:2px;background:#fff;
+    display:flex;align-items:center;justify-content:center;font:11px 'Courier New',Courier,monospace;color:#a19b90}
+  #propCard .pc-game .th img{width:100%;height:100%;object-fit:cover;display:block}
+  #propCard .pc-game small{margin-left:.4em}
 </style>
 </head>
 <body>
   <canvas id="gl"></canvas>
   <div id="hint"></div>
+  <div id="propTip"><span></span><i>click</i></div>
+  <div id="propCard" role="dialog" aria-label="desk prop"><div class="pc-in"><button class="pc-x" aria-label="close (esc)">×</button><div class="pc-body"></div></div></div>
+
+  <!-- preview cards, one per desk prop (cloned into #propCard on click). links with data-monitor open that page ON the monitor -->
+  <template id="pc-piano">
+    <h3>rainstorm <small>2025 · piano and cello</small></h3>
+    <p class="pc-txt">I recently started composing! this is a duet I wrote for piano and cello. you can listen to it, and scroll through the score.</p>
+    {rainAudio
+      ? <div class="pc-player"><button aria-label="play">▶&#xFE0E;</button><div class="pc-bar"><i></i></div><span class="pc-time">0:00</span><audio src="/music/rainstorm.mp3" preload="metadata"></audio></div>
+      : <a class="pc-listen" href="https://audio.com/andy-ye/audio/rainstorm-duet" target="_blank" rel="noopener">▶&#xFE0E; listen</a>}
+    <div class="pc-frame pc-scroll pc-score"><img src="/music/rainstorm-1.png" alt="rainstorm, score page 1"><img src="/music/rainstorm-2.png" alt="rainstorm, score page 2"></div>
+    <div class="pc-links"><a href="/music/rainstorm.pdf" target="_blank">score pdf</a><a href="/creative/music" class="pc-mon" data-monitor>open on the monitor →</a></div>
+  </template>
+  <template id="pc-robot">
+    <h3>Bristle <small>Ai2 · robotics</small></h3>
+    <p class="pc-txt">my project at Ai2 with Matt Wallingford. robots mostly learn to navigate in simulation, so Bristle turns YouTube real estate tours into real paths through real homes, with depth and camera poses, for them to train on.</p>
+    <div class="pc-frame"><div class="vid wide"><video src="/Pages/Research/Ai2/Bristle/demo.mp4" muted loop playsinline autoplay></video></div></div>
+    <div class="pc-links"><a href="https://andyye.bio/bristle" target="_blank" rel="noopener">explorer</a><span>·</span><a href="https://huggingface.co/datasets/andyye132/bristle-trajectories" target="_blank" rel="noopener">dataset</a><a href="/cs/research/robotics/bristle" class="pc-mon" data-monitor>open on the monitor →</a></div>
+  </template>
+  <template id="pc-watch">
+    <h3>ElectroNome <small>UIST 2026 · ubicomp</small></h3>
+    <p class="pc-txt">a way to control smart glasses without talking or using your hands. a sensor on the frame feels any limb move, even a toe tap, and you pick an option by tapping along to its rhythm. I built the signal pipeline and ran the user studies. it won Best Poster Honorable Mention at UIST 2026 (top 3 of 121)!</p>
+    <div class="pc-frame"><div class="vid pc-yt" data-yt="AuR1KXnaeVU" data-title="ElectroNome demo video"><img src="https://i.ytimg.com/vi/AuR1KXnaeVU/maxresdefault.jpg" alt="ElectroNome demo video" /><button aria-label="play the demo video">▶&#xFE0E;</button></div></div>
+    <div class="pc-links"><a href="https://dl.acm.org/doi/10.1145/3830397.3841895" target="_blank" rel="noopener">paper (ACM)</a><a href="/cs/research/ubicomp" class="pc-mon" data-monitor>open on the monitor →</a></div>
+  </template>
+  <template id="pc-books">
+    <h3>blog</h3>
+    <p class="pc-txt">my newest post! I write essays on media, advertisement, and narcissism.</p>
+    <div class="pc-scroll pc-post">
+      <h4>{latest.data.title}</h4>
+      <div class="pc-date">{latestDate}</div>
+      {latest.data.image && <img class="pc-hero" src={latest.data.image} alt="" />}
+      <LatestPost />
+    </div>
+    <div class="pc-links"><a href="/blog-archive" data-monitor>all posts</a><a href={`/blog/${latestSlug}`} class="pc-mon" data-monitor>open on the monitor →</a></div>
+  </template>
+  <template id="pc-brushes">
+    <h3>oil paintings <small class="pc-n"></small></h3>
+    <p class="pc-txt">this was my last art gallery before college! mostly landscapes, boats, and some abstract pieces.</p>
+    <div class="pc-frame pc-art" data-art={JSON.stringify(ART)}><img alt="" /><button class="prev" aria-label="previous painting">‹</button><button class="next" aria-label="next painting">›</button></div>
+    <div class="pc-row"><i class="pc-cap"></i><div class="pc-links"><a href="/creative/art" class="pc-mon" data-monitor>open on the monitor →</a></div></div>
+  </template>
+  <template id="pc-controller">
+    <h3>games</h3>
+    <p class="pc-txt">I make video games and card games. the card games are printed and playtested, with rules and PDFs. my video games are coming soon!</p>
+    <div class="pc-games">
+      {GAMES.map(g => (
+        <div class="pc-game">
+          <div class="th">{g.img ? <img src={g.img} alt={g.name} /> : 'pdf'}</div>
+          <div><b>{g.name}</b><small>{g.date}</small>
+            {g.links.length > 0 && <div set:html={g.links.map(([t, href]) => `<a href="${href}" target="_blank">${t}</a>`).join('<span>·</span>')} />}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div class="pc-links"><a href="/creative/games" class="pc-mon" data-monitor>open on the monitor →</a></div>
+  </template>
   <div id="grain"></div>
   <div id="mute">♪ sound on</div>
   <div id="siteScreen"><iframe id="siteFrame" title="andyye.bio"></iframe><div class="crtfx"></div></div>
@@ -58,7 +203,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { makeVoxels } from '../voxrender.js';
+import { buildDesk } from '../voxdesk.js';
 
 /* the address bar follows the page on the monitor (/#/cs/research/robotics/bristle); this reads it back:
    the same-origin site path named by the URL hash, or null */
@@ -421,7 +569,7 @@ const disc=new THREE.Mesh(new THREE.CircleGeometry(5.0,48), discMat); disc.posit
 const windowLight=new THREE.RectAreaLight(0xffffff, 6.0, WIN.w*0.92, WIN.h*0.92);   // the window as a soft-box
 windowLight.position.set(WIN.cx, WIN.cy, WIN.z+0.5); windowLight.lookAt(0,0.25,0); scene.add(windowLight);
 const sunLight=new THREE.DirectionalLight(0xffffff, 1.4); sunLight.position.copy(LIGHT_WORLD);  // sun/moon, only shadow caster
-sunLight.castShadow=true; sunLight.shadow.mapSize.set(2048,2048); sunLight.shadow.radius=6; sunLight.shadow.bias=-0.0004; sunLight.shadow.normalBias=0.6;
+sunLight.castShadow=true; sunLight.shadow.mapSize.set(2048,2048); sunLight.shadow.radius=6; sunLight.shadow.bias=-0.0004; sunLight.shadow.normalBias=0.05;   // was 0.6: that pushed every shadow lookup 0.6 up off the surface, erasing the small desk props' shadows
 { const s=sunLight.shadow.camera; s.near=1; s.far=44; s.left=-10; s.right=10; s.top=12; s.bottom=-8; s.updateProjectionMatrix(); }
 sunLight.target.position.set(0,0.2,0); scene.add(sunLight.target); scene.add(sunLight);
 const hemi=new THREE.HemisphereLight(0xfff1de, 0x352a26, 0.35); scene.add(hemi);
@@ -451,6 +599,55 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(120,120), new THREE.ShadowMat
 floor.rotation.x=-Math.PI/2; floor.position.y=-2.56; floor.receiveShadow=true; scene.add(floor);
 mon.traverse(o=>{ if(o.isMesh && (o.material.isMeshStandardMaterial||o.material.isMeshPhysicalMaterial)){ o.castShadow=true; o.receiveShadow=true; } });
 function prop(mesh){ mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh); return mesh; }   // <- use for any NEW desk objects
+
+/* ============ DESK PROPS: hand-built voxel models (src/voxdesk.js), one per hobby / research area.
+   Hover one → white outline (OutlinePass, below) + a note on why it's there. Placement + copy live here:
+   x/z = base centre on the desk (monitor shell spans |x|<2.4, |z|<1.3; the camera sees roughly z -0.9..2.1, and keeping
+   every prop inside |x|≈4.6 at the back / 4.2 at the front leaves room for the mouse-parallax camera swing),
+   s = world units per voxel, yaw = turn in radians. Uneven spacing + small turns on purpose — a lived-in desk. ============ */
+const DESK_Y=-1.96;   // desk top
+const DESK_ITEMS=[
+  { key:'books', say:'I write a blog!', parts:[
+      { model:'books',    s:0.071, x:-3.75, z:-0.35, yaw:-0.08 },
+      { model:'notebook', s:0.071, x:-3.50, z: 0.72, yaw: 0.20 } ] },
+  { key:'robot', say:'I do research in robotics', parts:[
+      { model:'robot',    s:0.056, x:-2.30, z: 1.68, yaw: 0.15 } ] },
+  { key:'controller', say:'I make games!\n(video games and board games)', parts:[
+      { model:'controller', s:0.052, x:-0.95, z:1.72, yaw: 0.12 } ] },
+  { key:'watch', say:'I do research in ubiquitous computing', parts:[
+      { model:'watch',    s:0.052, x: 1.25, z: 1.66, yaw:-0.30 } ] },
+  { key:'brushes', say:'I oil paint!', parts:[
+      { model:'brushes',  s:0.067, x: 2.88, z:-0.38, yaw:-0.20 },
+      { model:'palette',  s:0.067, x: 2.76, z: 1.00, yaw: 0.40 } ] },
+  { key:'piano', say:'I play piano, and compose some pieces', parts:[
+      { model:'piano',    s:0.054, x: 3.75, z: 0.03, yaw:-0.15 } ] },
+];
+const deskWarm=[], deskPivots=[];
+/* soft contact shadow under each prop, like the monitor's (the window light is too gentle for cast shadows to read on
+   their own), nudged a touch forward since the light comes from the window behind */
+const blobGeo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+const blobCv=document.createElement('canvas'); blobCv.width=blobCv.height=128;   // dark right out to the footprint edge, then a soft fade
+{ const c=blobCv.getContext('2d'), g=c.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(0,0,0,.72)'); g.addColorStop(0.5,'rgba(0,0,0,.6)'); g.addColorStop(0.75,'rgba(0,0,0,.26)'); g.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=g; c.fillRect(0,0,128,128); }
+const blobMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(blobCv), transparent:true, depthWrite:false, fog:false, opacity:0.9,
+  polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+for(const it of DESK_ITEMS){
+  it.pivots=[];
+  for(const p of it.parts){
+    const { root, bounds:b, counts, warmMat }=makeVoxels(buildDesk(p.model));
+    root.position.set(-(b.mnx+b.mxx)/2, -b.mny+0.5, -(b.mnz+b.mxz)/2);   // base centre → pivot origin
+    const pv=new THREE.Group(); pv.add(root); pv.scale.setScalar(p.s); pv.position.set(p.x,DESK_Y,p.z); pv.rotation.y=p.yaw;
+    pv.traverse(o=>{ o.userData.deskKey=it.key; });
+    scene.add(pv); it.pivots.push(pv); deskPivots.push(pv);
+    if(counts.warm) deskWarm.push(warmMat);   // the robot's eyes + antenna glow after dark (setTimeOfDay)
+    const bw=(b.mxx-b.mnx+1)*p.s, bd=(b.mxz-b.mnz+1)*p.s, bh=(b.mxy-b.mny+1)*p.s;
+    const blob=new THREE.Mesh(blobGeo, blobMat); blob.scale.set(bw*1.25+0.3, 1, bd*1.25+0.3); blob.rotation.y=p.yaw;
+    blob.position.set(p.x, DESK_Y+0.006, p.z+Math.min(0.1,bh*0.07)); scene.add(blob);   // not in deskPivots: no hover/outline on it
+  }
+  const box=new THREE.Box3(); for(const pv of it.pivots){ pv.updateMatrixWorld(true); box.expandByObject(pv); }
+  it.box=box; it.anchor=new THREE.Vector3((box.min.x+box.max.x)/2, box.max.y+0.08, (box.min.z+box.max.z)/2);   // where the hover note / card points
+}
 const _SUNc=new THREE.Color(1.0,0.85,0.64), _MOONc=new THREE.Color(0.60,0.77,1.0);
 function setTimeOfDay(d){   // d: 0 night .. 1 day  — the SAME engine looks right at any hour
   const col=_MOONc.clone().lerp(_SUNc,d);
@@ -459,6 +656,7 @@ function setTimeOfDay(d){   // d: 0 night .. 1 day  — the SAME engine looks ri
   scene.environmentIntensity=THREE.MathUtils.lerp(0.5,0.9,d);                            // soft ambient GI fill (unseen-style)
   hemi.color.copy(_MOONc).lerp(new THREE.Color(0xfff1de),d); hemi.intensity=THREE.MathUtils.lerp(0.34,0.46,d);
   renderer.toneMappingExposure=0.66 + d*0.40;
+  for(const w of deskWarm) w.emissiveIntensity=THREE.MathUtils.lerp(1.6,0.1,d);   // robot eyes: dim by day, glowing at night
 }
 setTimeOfDay(dayAmt);
 
@@ -547,6 +745,11 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight), 0.32,
 composer.addPass(bloom);
 composer.addPass(pixelPass);
 composer.addPass(vgPass);
+/* white outline around a hovered desk prop — after the grade so it stays pure white; only runs while something is hovered */
+const outline=new OutlinePass(new THREE.Vector2(innerWidth,innerHeight), scene, camera);
+outline.visibleEdgeColor.set(0xffffff); outline.hiddenEdgeColor.set(0x8c8c8c);
+outline.edgeStrength=6; outline.edgeThickness=1.0; outline.edgeGlow=0.0; outline.enabled=false;
+composer.addPass(outline);
 composer.addPass(new OutputPass());
 
 /* day/night light colour + strength on the window god rays */
@@ -614,7 +817,7 @@ function startHum(){ if(!actx||hum||muted) return; hum=actx.createOscillator(); 
 
 /* ====================== boot sequence + skip ====================== */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function showReadyHint(){ const h=document.getElementById('hint'); h.textContent='click the screen  ·  or the world behind it'; h.style.opacity='1'; }
+function showReadyHint(){ if(transition && transition.which.startsWith('prop')) return; const h=document.getElementById('hint'); h.textContent='click the screen  ·  or the world behind it'; h.style.opacity='1'; }
 function fillAll(){ displayed=[]; for(const s of SCRIPT){ if(s.t==='line') displayed.push(s.s); else if(s.t==='blank') displayed.push(''); } cursorOn=true; state='ready'; showReadyHint(); }
 async function runBoot(){
   if(skipped) return;
@@ -643,10 +846,115 @@ function setFocus(f){
   else if(f==='world'){ tgt.sGlow=0; tgt.wBlur=0.12; tgt.wRim=0.75; tgt.wBright=1.0; tgt.sDim=0.5; }
   else { tgt.sGlow=0; tgt.wBlur=1; tgt.wRim=0; tgt.wBright=0.56; tgt.sDim=1; }
 }
+/* desk props: hover → outline + note (any time the lobby is in view, i.e. no zoom in progress / site not open) */
+const propTip=document.getElementById('propTip'), _tipV=new THREE.Vector3(); let deskHover=null;
+function pickDesk(e){ ndc.x=(e.clientX/innerWidth)*2-1; ndc.y=-(e.clientY/innerHeight)*2+1; ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(deskPivots,true)[0]; return hit?DESK_ITEMS.find(it=>it.key===hit.object.userData.deskKey):null; }
+function setDeskHover(it){
+  if(it===deskHover) return; deskHover=it;
+  outline.selectedObjects=it?it.pivots:[]; outline.enabled=!!it;
+  const tip=it && !transition;   // the note is for the lobby view; inside a close-up only the outline shows
+  if(tip){ propTip.firstElementChild.textContent=it.say; placeTip(); }
+  propTip.classList.toggle('on',!!tip);
+}
+function placeTip(){   // keep the note just above the prop (the camera sways), clamped inside the window
+  _tipV.copy(deskHover.anchor).project(camera);
+  const x=(_tipV.x*0.5+0.5)*innerWidth, y=(-_tipV.y*0.5+0.5)*innerHeight, hw=propTip.offsetWidth/2;
+  const cx=Math.max(hw+8,Math.min(innerWidth-hw-8,x));
+  propTip.style.left=cx+'px'; propTip.style.top=y+'px'; propTip.style.setProperty('--ax',Math.max(12-hw,Math.min(hw-12,x-cx)).toFixed(1)+'px');
+}
 addEventListener('pointermove', e=>{ mx=(e.clientX/innerWidth)*2-1; my=(e.clientY/innerHeight)*2-1;
-  if(state==='ready'){ const t=pick(e); document.body.style.cursor=t?'pointer':'default'; setFocus(t||'none'); }
-  else setFocus('none');
+  const focus=transition && transition.which==='prop' ? transition : null;
+  const canPick=!e.target.closest?.('#propCard') && (!transition || (focus && focus.shown));
+  let it=canPick?pickDesk(e):null; if(focus && it===focus.it) it=null;   // the open prop itself isn't re-highlighted
+  setDeskHover(it);
+  if(state==='ready' && !transition){ const t=it?null:pick(e); document.body.style.cursor=(t||it)?'pointer':'default'; setFocus(t||'none'); }
+  else { setFocus('none'); document.body.style.cursor=it?'pointer':'default'; }
 });
+addEventListener('pointerout', e=>{ if(!e.relatedTarget) setDeskHover(null); });   // pointer left the window
+
+/* ---- click a prop → the camera leans in (transition 'prop') and a preview card floats above it; esc / click the room →
+        back out ('propOut'). A card link marked data-monitor opens its page ON the monitor, flying straight there. ---- */
+const propCard=document.getElementById('propCard'), pcBody=propCard.querySelector('.pc-body');
+const camLook=new THREE.Vector3(0,0.08,0);   // where the camera is looking right now (written every frame)
+const FOCUS_IN=0.14, FOCUS_PAN=0.5;   // the lean-in: 14% of the way toward the prop, turned halfway toward it
+const _fc=new THREE.PerspectiveCamera(), _fcv=new THREE.Vector3();
+function focusView(it){   // a gentle lean-in from the lobby view (not a full close-up): a little closer and turned partway toward the
+  const b=it.box, c=b.getCenter(new THREE.Vector3());   // prop, so the rest of the desk stays in view and the card has the room above it
+  const pos=new THREE.Vector3(c.x*FOCUS_IN, 0.7-0.2*FOCUS_IN, LZ+(c.z-LZ)*FOCUS_IN);
+  const look=new THREE.Vector3(c.x*FOCUS_PAN, LOOK_Y, c.z*FOCUS_PAN);
+  const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), d=Math.hypot(look.x-pos.x, look.z-pos.z);
+  _fc.fov=camera.fov; _fc.aspect=camera.aspect; _fc.updateProjectionMatrix(); _fc.position.copy(pos);
+  for(let i=0;i<4;i++){   // tilt down only as far as needed to keep the whole prop in frame (the front props sit low)
+    _fc.lookAt(look); _fc.updateMatrixWorld();
+    let y0=9; for(let k=0;k<8;k++) y0=Math.min(y0, _fcv.set(k&1?b.max.x:b.min.x, k&2?b.max.y:b.min.y, k&4?b.max.z:b.min.z).project(_fc).y);
+    if(y0>=-0.86) break;
+    const pitch=Math.atan2(look.y-pos.y, d)-(Math.atan(-y0*t)-Math.atan(0.84*t));
+    look.y=pos.y+d*Math.tan(pitch);
+  }
+  return { pos, look };
+}
+let cardFor=null, _cardClear=0;
+function showCard(it){
+  clearTimeout(_cardClear); cardFor=it;
+  pcBody.replaceChildren(document.getElementById('pc-'+it.key).content.cloneNode(true));
+  for(const a of pcBody.querySelectorAll('[data-monitor]')) a.addEventListener('click', e=>{
+    if(e.button!==0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // modified clicks keep the plain link (new tab etc.)
+    e.preventDefault(); openOnMonitor(a.getAttribute('href')); });
+  const gal=pcBody.querySelector('.pc-art'); if(gal) wireGallery(gal);
+  const yt=pcBody.querySelector('.pc-yt'); if(yt) yt.addEventListener('click', ()=>{
+    yt.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt.dataset.yt}?autoplay=1&rel=0" title="${yt.dataset.title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; }, {once:true});
+  const pl=pcBody.querySelector('.pc-player'); if(pl) wirePlayer(pl);
+  for(const v of pcBody.querySelectorAll('video')) v.play().catch(()=>{});
+  placeCard(); propCard.classList.add('on');
+}
+function hideCard(){
+  if(!cardFor) return; cardFor=null; propCard.classList.remove('on');
+  for(const m of pcBody.querySelectorAll('video,audio')) m.pause();
+  for(const f of pcBody.querySelectorAll('iframe')) f.src='about:blank';   // stops the youtube player now, not after the fade
+  _cardClear=setTimeout(()=>{ if(!cardFor) pcBody.replaceChildren(); }, 260);
+}
+function placeCard(){   // bottom edge (with its little pointer) just above the prop; shrinks only if the window is too short
+  _tipV.copy(cardFor.anchor).project(camera);
+  const x=(_tipV.x*0.5+0.5)*innerWidth, y=(-_tipV.y*0.5+0.5)*innerHeight-12;
+  const w=propCard.offsetWidth, h=propCard.offsetHeight, k=Math.min(1,(y-14)/h,(innerWidth-24)/w), hw=w*k/2;
+  propCard.style.setProperty('--k',k.toFixed(3));
+  const cx=Math.max(hw+12,Math.min(innerWidth-hw-12,x));
+  propCard.style.left=cx+'px'; propCard.style.top=y+'px'; propCard.style.setProperty('--ax',Math.max(18-w/2,Math.min(w/2-18,(x-cx)/k)).toFixed(1)+'px');
+}
+function wireGallery(g){
+  const list=JSON.parse(g.dataset.art), img=g.querySelector('img'), cap=pcBody.querySelector('.pc-cap'), num=pcBody.querySelector('.pc-n');
+  const src=n=>'/art/thumbs/'+encodeURIComponent(list[(n+list.length)%list.length])+'.jpg';
+  let i=0;
+  const show=n=>{ i=(n+list.length)%list.length; img.src=src(i); img.alt=list[i]; cap.textContent=list[i]; num.textContent=(i+1)+' / '+list.length; new Image().src=src(i+1); };
+  g.querySelector('.prev').onclick=()=>show(i-1); g.querySelector('.next').onclick=()=>show(i+1); img.onclick=()=>show(i+1);
+  show(0);
+}
+function wirePlayer(p){   // only rendered when public/music/rainstorm.mp3 exists
+  const a=p.querySelector('audio'), b=p.querySelector('button'), bar=p.querySelector('.pc-bar'), fill=bar.firstElementChild, tm=p.querySelector('.pc-time');
+  const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+  const tick=()=>{ fill.style.width=(a.duration?a.currentTime/a.duration*100:0)+'%'; tm.textContent=fmt(a.currentTime)+(a.duration?' / '+fmt(a.duration):''); };
+  b.onclick=()=>{ a.paused?a.play():a.pause(); };
+  a.onplay=()=>{ b.textContent='❚❚'; }; a.onpause=()=>{ b.textContent='▶\uFE0E'; };
+  a.ontimeupdate=tick; a.onloadedmetadata=tick;
+  bar.onclick=e=>{ const r=bar.getBoundingClientRect(); if(a.duration) a.currentTime=(e.clientX-r.left)/r.width*a.duration; };
+}
+function openProp(it){
+  setDeskHover(null); hideCard(); setFocus('none');
+  document.getElementById('hint').style.opacity='0';
+  transition={ which:'prop', it, t0:performance.now(), from:{pos:camera.position.clone(), look:camLook.clone()}, view:focusView(it) };
+}
+function closeProp(){
+  hideCard(); setDeskHover(null);
+  transition={ which:'propOut', t0:performance.now(), from:{pos:camera.position.clone(), look:camLook.clone()} };
+}
+function openOnMonitor(path){   // from a card: put that page on the monitor and fly from the close-up straight onto the screen
+  if(state!=='ready'){ skipped=true; fillAll(); }   // like a deep link: the boot text is simply done
+  if(!siteFrame.src){ siteFrame.src=path; siteFrame.addEventListener('load',()=>siteFrame.classList.add('ld'),{once:true}); }
+  else { try{ siteFrame.contentWindow.location.replace(path); }catch(e){ siteFrame.src=path; } }
+  choose('screen');
+}
+propCard.querySelector('.pc-x').addEventListener('click', ()=>closeProp());
 let transition=null, bootP=0, _bootSeg=-1, _revealNow=false, _replace=false;
 const siteScreen=document.getElementById('siteScreen'), siteFrame=document.getElementById('siteFrame');
 const _sc1=new THREE.Vector3();
@@ -704,7 +1012,9 @@ function choose(which){
   if(which==='screen'){
     // ── zoom + boot COMBO (~1.5s): dolly in while the boot bar fills; the site loads in the iframe
     //    meanwhile, and gets revealed ON the screen (with CRT fx) the moment the zoom lands. ──
-    transition={which,t:0,t0:performance.now()};
+    const fromProp=transition && transition.which.startsWith('prop');   // leaving a prop close-up (card link / deep link): fly from where the camera is
+    if(fromProp){ hideCard(); setDeskHover(null); }
+    transition={which,t:0,t0:performance.now(), from:fromProp?{pos:camera.position.clone(), look:camLook.clone()}:null};
     state='loading'; bootP=0; _bootSeg=-1;
     if(!siteFrame.src){ siteFrame.src=hashPath()||'/site'; siteFrame.addEventListener('load',()=>siteFrame.classList.add('ld'),{once:true}); }
     return;
@@ -713,29 +1023,45 @@ function choose(which){
   xf.style.background='#0c0710'; xf.style.opacity='1'; xl.style.color='#5bff9e'; xl.textContent='→ entering the adventure…'; setTimeout(()=>xl.style.opacity='1',450);
   setTimeout(()=>{ window.location.href='/voxmap'; }, 1050);   // click the window → the 3D voxel island world
 }
-addEventListener('pointerdown', e=>{ if(e.target.id==='mute') return;
+addEventListener('pointerdown', e=>{ if(e.target.id==='mute' || e.target.closest?.('#propCard')) return;
   if(transition && transition.which==='screen' && transition.shown){ exitScreen(); return; }   // click the room around the screen → back out (iframe clicks stay inside it)
+  if(transition && transition.which==='prop'){ const it=transition.shown?pickDesk(e):null; if(it && it!==transition.it) openProp(it); else closeProp(); return; }   // another prop → switch; anything else → back out
+  if(transition && transition.which==='propOut'){ const it=pickDesk(e); if(it) openProp(it); return; }
+  if(!transition){ const it=pickDesk(e); if(it){ openProp(it); return; } }   // a prop click is never a click on the screen / world behind it
   if(state==='off'){ powerOn(); return; }
   if(state==='booting'||state==='powering'){ skipBoot(); return; }
   if(state==='ready'){ const t=pick(e); if(t) choose(t==='screen'?'screen':'world'); } });
-addEventListener('keydown', e=>{ if(e.key==='Enter') skipBoot(); else if(e.key==='p') pixelPass.enabled=!pixelPass.enabled; });
+addEventListener('keydown', e=>{
+  if(transition && transition.which==='prop'){
+    if(e.key==='Escape') closeProp();
+    else if(cardFor && (e.key==='ArrowLeft'||e.key==='ArrowRight')) pcBody.querySelector(e.key==='ArrowLeft'?'.pc-art .prev':'.pc-art .next')?.click();
+    return;
+  }
+  if(e.key==='Enter') skipBoot(); else if(e.key==='p') pixelPass.enabled=!pixelPass.enabled; });
 document.getElementById('mute').addEventListener('click', ()=>{ muted=!muted; document.getElementById('mute').textContent=muted?'♪ sound off':'♪ sound on'; if(master) master.gain.value=muted?0:VOL; });
 
 /* ====================== loop ====================== */
 let clock=0; const _skip=new THREE.Vector3();
+const _cp=new THREE.Vector3(), _cl=new THREE.Vector3(), _v1=new THREE.Vector3(), _v2=new THREE.Vector3(); let _cardNow=false;
 /* ── adaptive quality: weak GPUs step the render density down until frames are smooth (film grain
       hides it). Sticky per session; `?q=0.7` forces a tier. Floor tier also drops the god rays. ── */
 const QSTEPS=[1,0.85,0.7,0.55];
 const _qForce=parseFloat(new URLSearchParams(location.search).get('q'));
 let _qi=QSTEPS.indexOf(_qForce>=0?_qForce:parseFloat(sessionStorage.getItem('crtQ')));
 if(_qi<0)_qi=0;
+/* lobby camera distance: 9.4 on ordinary widescreen windows (16:10 and wider); on narrower ones the camera backs off
+   just enough that the outer desk props (|x|≈4.6) stay in frame, mouse parallax included */
+let LZ=9.4;
+const LOOK_Y=0.08;   // lobby look-at height: a hair below the old 0.25 so the front of the desk (and the props on it) stays in frame
+function lobbyZ(){ const t=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)); return Math.max(9.4, 4.75/(t*camera.aspect)); }
 function resize(){
   const pr=Math.min(devicePixelRatio,2)*QSTEPS[_qi];
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth,innerHeight);
   composer.setPixelRatio(pr); composer.setSize(innerWidth,innerHeight);
-  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); LZ=lobbyZ();
   pixelPass.uniforms.resolution.value.set(innerWidth,innerHeight);
   godrays.enabled=_qi<QSTEPS.length-1;
+  if(transition && transition.which==='prop') transition.view=focusView(transition.it);   // the close-up framing depends on the aspect too
   _replace=true; }   // the zoom distance depends on the aspect — re-pin the site rect once the camera has moved
 addEventListener('resize', resize);
 let _qWarm=0; const _qBuf=[]; let _qLast=performance.now();
@@ -753,27 +1079,47 @@ function animate(ts){
   if(_siteOpen && (_frameNo & 1)){ _qLast=performance.now(); requestAnimationFrame(animate); return; }   // browsing on the monitor → room idles at half rate
   if(!_siteOpen) qualityTick();
   clock+=0.016;
-  let baseX=mx*0.8, baseY=0.7-my*0.45, baseZ=9.4, lookY=0.25, lookZ=0, sway=1, camHard=false;
+  let baseX=mx*0.8, baseY=0.7-my*0.45, baseZ=LZ, lookX=0, lookY=LOOK_Y, lookZ=0, sway=1, camHard=false;
   if(transition && (transition.which==='screen'||transition.which==='screenOut')){
     // zoom+boot combo IN (1.5s) / step back OUT (0.9s) — time-based so pace matches on 60/120Hz
     const out = transition.which==='screenOut';
     transition.t=Math.min(1,(performance.now()-transition.t0)/(out?900:1500));
     let e=transition.t*transition.t*(3-2*transition.t); if(out) e=1-e;
-    baseZ=9.4-(9.4-zoomZ())*e; baseX*=(1-e); baseY=(0.7-my*0.45)*(1-e)+0.44*e;   // z ≈6.0 → the screen reads larger
-    lookY=0.25+(0.44-0.25)*e; lookZ=SCR.z*e; sway=1-e; camHard=true;   // camera driven exactly → the iframe rect lands pixel-true
+    baseZ=LZ-(LZ-zoomZ())*e; baseX*=(1-e); baseY=(0.7-my*0.45)*(1-e)+0.44*e;   // z ≈6.0 → the screen reads larger
+    lookY=LOOK_Y+(0.44-LOOK_Y)*e; lookZ=SCR.z*e; sway=1-e; camHard=true;   // camera driven exactly → the iframe rect lands pixel-true
+    if(transition.from){   // started from a prop close-up (a card's "→" link): fly from wherever the camera is
+      const f=transition.from; _cp.lerpVectors(f.pos,_v1.set(0,0.44,zoomZ()),e); _cl.lerpVectors(f.look,_v2.set(0,0.44,SCR.z),e);
+      baseX=_cp.x; baseY=_cp.y; baseZ=_cp.z; lookX=_cl.x; lookY=_cl.y; lookZ=_cl.z; sway=0; }
     if(!out){
       bootP=e;                                                        // the bar fills WITH the zoom — done when fully zoomed
       const seg=Math.floor(e*24); if(seg>_bootSeg){ _bootSeg=seg; playKey(true); }   // soft tick per bar segment
       if(transition.t>=1 && !transition.shown){ transition.shown=true; state='done'; _revealNow=true; }
     } else if(transition.t>=1){ transition=null; state='ready'; showReadyHint(); }
   }
-  if(transition && transition.which==='world'){ transition.t=Math.min(1,transition.t+0.01); const e=transition.t*transition.t*(3-2*transition.t); baseZ=9.4-(9.4-4.8)*e; }
+  if(transition && transition.which==='prop'){   // lean in on a desk prop (0.9s), then hold with a little mouse parallax
+    const tr=transition; tr.t=Math.min(1,(performance.now()-tr.t0)/900); const e=tr.t*tr.t*(3-2*tr.t);
+    _v1.copy(tr.view.pos); _v1.x+=mx*0.10; _v1.y-=my*0.05;
+    _cp.lerpVectors(tr.from.pos,_v1,e); _cl.lerpVectors(tr.from.look,tr.view.look,e);
+    baseX=_cp.x; baseY=_cp.y; baseZ=_cp.z; lookX=_cl.x; lookY=_cl.y; lookZ=_cl.z; sway=0; camHard=true;
+    if(e>0.8 && !tr.shown){ tr.shown=true; _cardNow=true; }
+  }
+  if(transition && transition.which==='propOut'){   // back to the lobby view (0.8s), landing exactly on the usual swaying camera
+    const tr=transition; tr.t=Math.min(1,(performance.now()-tr.t0)/800); const e=tr.t*tr.t*(3-2*tr.t);
+    _v1.set(mx*0.8+Math.sin(clock*0.25)*0.06, 0.7-my*0.45+Math.cos(clock*0.2)*0.03, LZ);
+    _cp.lerpVectors(tr.from.pos,_v1,e); _cl.lerpVectors(tr.from.look,_v2.set(0,LOOK_Y,0),e);
+    baseX=_cp.x; baseY=_cp.y; baseZ=_cp.z; lookX=_cl.x; lookY=_cl.y; lookZ=_cl.z; sway=0; camHard=true;
+    if(tr.t>=1){ transition=null; if(state==='ready') showReadyHint(); }
+  }
+  if(transition && transition.which==='world'){ transition.t=Math.min(1,transition.t+0.01); const e=transition.t*transition.t*(3-2*transition.t); baseZ=LZ-(LZ-4.8)*e; }
   baseX+=Math.sin(clock*0.25)*0.06*sway; baseY+=Math.cos(clock*0.2)*0.03*sway;
   if(camHard){ camera.position.set(baseX,baseY,baseZ); }
   else { camera.position.x+=(baseX-camera.position.x)*0.06; camera.position.y+=(baseY-camera.position.y)*0.06; camera.position.z+=(baseZ-camera.position.z)*0.06; }
-  camera.lookAt(0,lookY,lookZ);
+  camera.lookAt(lookX,lookY,lookZ); camLook.set(lookX,lookY,lookZ);
+  if(_cardNow){ _cardNow=false; camera.updateMatrixWorld(); if(transition && transition.which==='prop') showCard(transition.it); }
+  else if(cardFor){ camera.updateMatrixWorld(); placeCard(); }
   if(_revealNow){ _revealNow=false; camera.updateMatrixWorld(); showSiteScreen(); }
   else if(_replace){ _replace=false; if(siteScreen.classList.contains('on')){ camera.updateMatrixWorld(); placeSiteScreen(); } }
+  if(deskHover){ if(!transition) placeTip(); else if(!(transition.which==='prop' && transition.shown)) setDeskHover(null); }   // any camera move drops the hover
   updateGodrays(); godrays.uniforms.uTime.value=clock;
   // hover focus lerp
   for(const k in tgt) cur[k]+=(tgt[k]-cur[k])*0.1;
