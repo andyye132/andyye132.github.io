@@ -80,6 +80,7 @@ const GAMES = [
   #propCard h3{font-size:18px;line-height:1.35;padding-right:26px;margin-bottom:10px}
   #propCard h3 small, #propCard .pc-game small{font:12.5px 'Courier New',Courier,monospace;color:#a19b90;margin-left:.5em;white-space:nowrap}
   #propCard .pc-txt{margin:-3px 0 11px;color:#3a3934;font-size:14px;line-height:1.55}   /* the quick-context line under each heading */
+  #propCard .pc-credit{display:block;margin-top:5px;color:#8a857c;font-size:13px;font-style:italic}
   #propCard .pc-links{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:10px;font-size:14px}
   #propCard .pc-links .pc-mon{margin-left:auto;padding-left:14px}   /* "open on the monitor →": puts that page on the monitor */
   #propCard .pc-links span, #propCard .pc-game :global(span){color:#ccc8c0;margin:0 .5em}   /* :global: the game links come in via set:html */
@@ -146,13 +147,13 @@ const GAMES = [
   </template>
   <template id="pc-robot">
     <h3>Bristle <small>Ai2 · robotics</small></h3>
-    <p class="pc-txt">my project at Ai2 with Matt Wallingford. robots mostly learn to navigate in simulation, so Bristle turns YouTube real estate tours into real paths through real homes, with depth and camera poses, for them to train on.</p>
+    <p class="pc-txt">robots mostly learn to navigate in simulation, so Bristle turns YouTube real estate tours into real paths through real homes, with depth and camera poses, for them to train on.<span class="pc-credit">Project mentored by Matt Wallingford at Ai2</span></p>
     <div class="pc-frame"><div class="vid wide"><video src="/Pages/Research/Ai2/Bristle/demo.mp4" muted loop playsinline autoplay></video></div></div>
     <div class="pc-links"><a href="https://andyye.bio/bristle" target="_blank" rel="noopener">explorer</a><span>·</span><a href="https://huggingface.co/datasets/andyye132/bristle-trajectories" target="_blank" rel="noopener">dataset</a><a href="/cs/research/robotics/bristle" class="pc-mon" data-monitor>open on the monitor →</a></div>
   </template>
   <template id="pc-watch">
     <h3>ElectroNome <small>UIST 2026 · ubicomp</small></h3>
-    <p class="pc-txt">a way to control smart glasses without talking or using your hands. a sensor on the frame feels any limb move, even a toe tap, and you pick an option by tapping along to its rhythm. I built the signal pipeline and ran the user studies. it won Best Poster Honorable Mention at UIST 2026 (top 3 of 121)!</p>
+    <p class="pc-txt">a way to control smart glasses without talking or using your hands. a sensor on the frame feels any limb move, even a toe tap, and you pick an option by tapping along to its rhythm. I built the signal pipeline and ran the user studies. it won Best Poster Honorable Mention at UIST 2026 (top 3 of 121)!<span class="pc-credit">Project with Cynthia Dong and Richard Li at the UbiComp Lab</span></p>
     <div class="pc-frame"><div class="vid pc-yt" data-yt="AuR1KXnaeVU" data-title="ElectroNome demo video"><img src="https://i.ytimg.com/vi/AuR1KXnaeVU/maxresdefault.jpg" alt="ElectroNome demo video" /><button aria-label="play the demo video">▶&#xFE0E;</button></div></div>
     <div class="pc-links"><a href="https://dl.acm.org/doi/10.1145/3830397.3841895" target="_blank" rel="noopener">paper (ACM)</a><a href="/cs/research/ubicomp" class="pc-mon" data-monitor>open on the monitor →</a></div>
   </template>
